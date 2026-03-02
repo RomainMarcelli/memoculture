@@ -1,0 +1,121 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id            String        @id @default(cuid())
+  email         String        @unique
+  passwordHash  String
+  name          String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  knowledges    Knowledge[]
+  quizSessions  QuizSession[]
+  dailyAnswers  DailyAnswer[]
+  streakEntries StreakEntry[]
+  badges        UserBadge[]
+}
+
+model Category {
+  id         String      @id @default(cuid())
+  name       String      @unique
+  icon       String
+  color      String
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  knowledges Knowledge[]
+}
+
+model Knowledge {
+  id              String         @id @default(cuid())
+  title           String
+  content         String
+  answer          String
+  categoryId      String
+  category        Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  subCategory     String?
+  tags            String[]
+  difficulty      Int
+  dateReference   DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  nextReviewDate  DateTime
+  repetitionLevel Int            @default(0)
+  successRate     Float          @default(0.0)
+  userId          String
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dailyAnswers    DailyAnswer[]
+  quizAnswers     QuizAnswer[]
+
+  @@index([userId, nextReviewDate])
+  @@index([userId, categoryId])
+}
+
+model DailyAnswer {
+  id             String    @id @default(cuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  knowledgeId    String
+  knowledge      Knowledge @relation(fields: [knowledgeId], references: [id], onDelete: Cascade)
+  grade          Int
+  answeredAt     DateTime  @default(now())
+  repetitionGain Int
+}
+
+model QuizSession {
+  id         String       @id @default(cuid())
+  userId     String
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  score      Int
+  total      Int
+  ratio      Float
+  createdAt  DateTime     @default(now())
+  answers    QuizAnswer[]
+}
+
+model QuizAnswer {
+  id           String      @id @default(cuid())
+  sessionId    String
+  session      QuizSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  knowledgeId  String
+  knowledge    Knowledge   @relation(fields: [knowledgeId], references: [id], onDelete: Cascade)
+  success      Boolean
+  createdAt    DateTime    @default(now())
+}
+
+model StreakEntry {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  day        DateTime
+  points     Int
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, day])
+}
+
+model Badge {
+  id          String     @id @default(cuid())
+  code        String     @unique
+  name        String
+  description String
+  createdAt   DateTime   @default(now())
+  users       UserBadge[]
+}
+
+model UserBadge {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badgeId    String
+  badge      Badge    @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, badgeId])
+}
