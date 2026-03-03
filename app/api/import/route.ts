@@ -10,7 +10,7 @@ export async function POST(request: Request) {
   const payload = await request.json();
   const parsed = importSchema.safeParse(payload);
   if (!parsed.success) {
-    return NextResponse.json({ message: "Invalid payload", issues: parsed.error.flatten() }, { status: 400 });
+    return NextResponse.json({ message: "Donnees invalides", issues: parsed.error.flatten() }, { status: 400 });
   }
 
   const categories = await prisma.category.findMany();
@@ -18,8 +18,7 @@ export async function POST(request: Request) {
 
   const created = [];
   for (const item of parsed.data.items) {
-    const categoryId = categoriesByName.get(item.categoryName.toLowerCase());
-    if (!categoryId) continue;
+    const categoryId = item.categoryName ? categoriesByName.get(item.categoryName.toLowerCase()) ?? null : null;
 
     const knowledge = await prisma.knowledge.create({
       data: {
@@ -29,7 +28,7 @@ export async function POST(request: Request) {
         content: item.content,
         answer: item.answer,
         subCategory: item.subCategory ?? null,
-        difficulty: item.difficulty,
+        difficulty: item.difficulty ?? null,
         tags: item.tags,
         dateReference: item.dateReference ? new Date(item.dateReference) : null,
         nextReviewDate: new Date(),

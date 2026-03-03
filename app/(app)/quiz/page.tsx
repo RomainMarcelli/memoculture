@@ -15,7 +15,7 @@ export default async function QuizPage() {
 
   return (
     <section className="space-y-4">
-      <PageHeader title="Quiz personnalisé" subtitle="Choisissez vos paramètres puis entraînez-vous." />
+      <PageHeader title="Quiz personnalise" subtitle="Choisissez vos parametres puis entrainez-vous." />
       <QuizWorkflow categories={categories} />
     </section>
   );

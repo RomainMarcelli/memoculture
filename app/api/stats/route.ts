@@ -35,7 +35,11 @@ export async function GET() {
     })
   ]);
 
-  const categoryMap = new Map(grouped.map((item) => [item.categoryId, item._avg.successRate ?? 0]));
+  const categoryMap = new Map(
+    grouped
+      .filter((item) => item.categoryId)
+      .map((item) => [item.categoryId as string, item._avg.successRate ?? 0])
+  );
   let strongest = { categoryId: "", score: -1 };
   let weakest = { categoryId: "", score: 2 };
 

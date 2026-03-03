@@ -1,0 +1,56 @@
+import { NextResponse } from "next/server";
+import { getAuthSession } from "@/lib/auth";
+import { unauthorized } from "@/lib/http";
+import { updateProfileSchema } from "@/features/settings/schemas";
+import { prisma } from "@/lib/prisma";
+
+export async function GET() {
+  const session = await getAuthSession();
+  const userId = session?.user?.id;
+  if (!userId) return unauthorized();
+
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      role: true,
+      showKnowledgeDetails: true,
+      createdAt: true
+    }
+  });
+
+  return NextResponse.json(user);
+}
+
+export async function PATCH(request: Request) {
+  const session = await getAuthSession();
+  const userId = session?.user?.id;
+  if (!userId) return unauthorized();
+
+  const payload = await request.json();
+  const parsed = updateProfileSchema.safeParse(payload);
+  if (!parsed.success) {
+    return NextResponse.json({ message: "Donnees invalides", issues: parsed.error.flatten() }, { status: 400 });
+  }
+
+  const updated = await prisma.user.update({
+    where: { id: userId },
+    data: {
+      ...(parsed.data.name !== undefined ? { name: parsed.data.name } : {}),
+      ...(parsed.data.showKnowledgeDetails !== undefined
+        ? { showKnowledgeDetails: parsed.data.showKnowledgeDetails }
+        : {})
+    },
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      role: true,
+      showKnowledgeDetails: true
+    }
+  });
+
+  return NextResponse.json(updated);
+}

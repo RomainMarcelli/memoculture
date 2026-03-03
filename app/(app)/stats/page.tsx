@@ -39,7 +39,11 @@ export default async function StatsPage() {
   const categoryRates = await prisma.category.findMany({
     select: { id: true, name: true }
   });
-  const rateByCategory = new Map(grouped.map((item) => [item.categoryId, item._avg.successRate ?? 0]));
+  const rateByCategory = new Map(
+    grouped
+      .filter((item) => item.categoryId)
+      .map((item) => [item.categoryId as string, item._avg.successRate ?? 0])
+  );
   const enriched = categoryRates
     .map((category) => ({ name: category.name, rate: rateByCategory.get(category.id) ?? 0 }))
     .filter((item) => item.rate > 0);

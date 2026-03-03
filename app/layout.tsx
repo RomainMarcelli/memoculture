@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
+import { DevCacheReset } from "@/components/dev-cache-reset";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 
@@ -34,6 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="fr" className="dark">
       <body className={`${jakarta.variable} font-sans`}>
+        <DevCacheReset />
         <Providers>{children}</Providers>
       </body>
     </html>

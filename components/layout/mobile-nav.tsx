@@ -1,28 +1,45 @@
 "use client";
 
 import Link from "next/link";
+import type { Route } from "next";
 import { usePathname } from "next/navigation";
-import { BookOpen, Brain, ChartNoAxesCombined, Home, PlusCircle, Target } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { BookOpen, Brain, Compass, Home, PlusCircle, Target } from "lucide-react";
+import { canCreateQuestions, type AppRole } from "@/lib/permissions";
+import { isNavItemActive } from "@/lib/navigation";
 import { cn } from "@/utils/cn";
 
-const items = [
+type MobileNavProps = {
+  role: AppRole;
+  email?: string | null;
+};
+
+type NavItem = {
+  href: Route;
+  label: string;
+  icon: LucideIcon;
+};
+
+const baseItems = [
   { href: "/dashboard", label: "Accueil", icon: Home },
   { href: "/knowledge", label: "Savoir", icon: BookOpen },
-  { href: "/knowledge/new", label: "Ajouter", icon: PlusCircle },
-  { href: "/daily", label: "Daily", icon: Target },
-  { href: "/stats", label: "Stats", icon: ChartNoAxesCombined },
-  { href: "/review", label: "Révision", icon: Brain }
-];
+  { href: "/explore", label: "Explorer", icon: Compass },
+  { href: "/quiz", label: "Session", icon: Brain },
+  { href: "/daily", label: "Jour", icon: Target }
+] as const satisfies ReadonlyArray<NavItem>;
 
-export function MobileNav() {
+export function MobileNav({ role, email }: MobileNavProps) {
   const pathname = usePathname();
+  const items: NavItem[] = canCreateQuestions(role, email)
+    ? [...baseItems.slice(0, 2), { href: "/knowledge/new", label: "Ajouter", icon: PlusCircle }, ...baseItems.slice(2)]
+    : [...baseItems];
 
   return (
-    <nav className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-slate-800 bg-slate-950/95 px-2 pt-2 backdrop-blur">
+    <nav className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-slate-800 bg-slate-950/95 px-2 pt-2 backdrop-blur lg:hidden">
       <ul className="mx-auto flex max-w-xl items-center justify-between gap-1">
         {items.map((item) => {
           const Icon = item.icon;
-          const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+          const active = isNavItemActive(pathname, item.href);
           return (
             <li key={item.href} className="flex-1">
               <Link

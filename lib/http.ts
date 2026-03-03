@@ -7,5 +7,5 @@ export async function requireUserId() {
 }
 
 export function unauthorized() {
-  return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+  return NextResponse.json({ message: "Acces non autorise" }, { status: 401 });
 }

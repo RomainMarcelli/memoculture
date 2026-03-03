@@ -9,10 +9,10 @@ type PageHeaderProps = {
 
 export function PageHeader({ title, subtitle, right, className }: PageHeaderProps) {
   return (
-    <header className={cn("mb-4 flex items-start justify-between gap-3", className)}>
+    <header className={cn("mb-5 flex flex-wrap items-start justify-between gap-3", className)}>
       <div>
-        <h1 className="text-xl font-semibold text-slate-100">{title}</h1>
-        {subtitle ? <p className="mt-1 text-sm text-slate-400">{subtitle}</p> : null}
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-100">{title}</h1>
+        {subtitle ? <p className="mt-1 text-sm text-slate-400 lg:text-[15px]">{subtitle}</p> : null}
       </div>
       {right}
     </header>

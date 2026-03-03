@@ -12,14 +12,14 @@ export async function POST(request: Request) {
   const payload = await request.json();
   const parsed = quizSubmitSchema.safeParse(payload);
   if (!parsed.success) {
-    return NextResponse.json({ message: "Invalid payload", issues: parsed.error.flatten() }, { status: 400 });
+    return NextResponse.json({ message: "Donnees invalides", issues: parsed.error.flatten() }, { status: 400 });
   }
 
   const session = await prisma.quizSession.findFirst({
     where: { id: parsed.data.sessionId, userId }
   });
   if (!session) {
-    return NextResponse.json({ message: "Session not found" }, { status: 404 });
+    return NextResponse.json({ message: "Session introuvable" }, { status: 404 });
   }
 
   const evaluation = computeQuizScore(parsed.data.answers.map((item) => item.success));

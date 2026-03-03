@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { registerSchema } from "@/features/auth/schemas";
 import { hashPassword } from "@/lib/password";
+import { ADMIN_EMAIL } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 
 export async function POST(request: Request) {
@@ -8,7 +9,7 @@ export async function POST(request: Request) {
   const parsed = registerSchema.safeParse(payload);
 
   if (!parsed.success) {
-    return NextResponse.json({ message: "Validation error", issues: parsed.error.flatten() }, { status: 400 });
+    return NextResponse.json({ message: "Erreur de validation", issues: parsed.error.flatten() }, { status: 400 });
   }
 
   const existing = await prisma.user.findUnique({
@@ -16,7 +17,7 @@ export async function POST(request: Request) {
   });
 
   if (existing) {
-    return NextResponse.json({ message: "Email already used" }, { status: 409 });
+    return NextResponse.json({ message: "Email deja utilise" }, { status: 409 });
   }
 
   const passwordHash = await hashPassword(parsed.data.password);
@@ -25,7 +26,8 @@ export async function POST(request: Request) {
     data: {
       email: parsed.data.email,
       name: parsed.data.name,
-      passwordHash
+      passwordHash,
+      role: parsed.data.email.trim().toLowerCase() === ADMIN_EMAIL ? "ADMIN" : "PLAYER"
     }
   });
 

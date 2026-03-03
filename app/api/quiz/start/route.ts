@@ -10,7 +10,7 @@ export async function POST(request: Request) {
   const payload = await request.json();
   const parsed = quizStartSchema.safeParse(payload);
   if (!parsed.success) {
-    return NextResponse.json({ message: "Invalid payload", issues: parsed.error.flatten() }, { status: 400 });
+    return NextResponse.json({ message: "Donnees invalides", issues: parsed.error.flatten() }, { status: 400 });
   }
 
   const where = {

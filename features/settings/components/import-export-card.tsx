@@ -24,7 +24,7 @@ export function ImportExportCard() {
       anchor.download = `memoculture-export-${new Date().toISOString().slice(0, 10)}.json`;
       anchor.click();
       URL.revokeObjectURL(url);
-      pushToast({ message: "Export JSON généré", type: "success" });
+      pushToast({ message: "Export JSON genere", type: "success" });
     } catch (error) {
       pushToast({ message: error instanceof Error ? error.message : "Erreur", type: "error" });
     } finally {
@@ -40,7 +40,7 @@ export function ImportExportCard() {
         method: "POST",
         body: JSON.stringify(parsed)
       });
-      pushToast({ message: "Import terminé", type: "success" });
+      pushToast({ message: "Import termine", type: "success" });
       setJson("");
     } catch (error) {
       pushToast({ message: error instanceof Error ? error.message : "JSON invalide", type: "error" });
@@ -50,21 +50,25 @@ export function ImportExportCard() {
   }
 
   return (
-    <Card className="space-y-3 p-5">
-      <CardTitle>Import / Export JSON</CardTitle>
-      <CardDescription>Exportez vos données et restaurez-les facilement.</CardDescription>
-      <div className="grid grid-cols-2 gap-2">
-        <Button variant="secondary" disabled={loading} onClick={exportJson}>
-          <Download className="mr-2 h-4 w-4" />
-          Export
+    <Card className="space-y-4 p-5">
+      <div>
+        <CardTitle>Donnees JSON</CardTitle>
+        <CardDescription className="mt-1">Exportez et restaurez vos questions en quelques clics.</CardDescription>
+      </div>
+
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+        <Button variant="secondary" className="h-11 justify-center gap-2" disabled={loading} onClick={exportJson}>
+          <Download className="h-4 w-4" />
+          Exporter mes donnees
         </Button>
-        <Button variant="accent" disabled={loading || !json.trim()} onClick={importJson}>
-          <Upload className="mr-2 h-4 w-4" />
-          Import
+        <Button variant="default" className="h-11 justify-center gap-2" disabled={loading || !json.trim()} onClick={importJson}>
+          <Upload className="h-4 w-4" />
+          Importer ce JSON
         </Button>
       </div>
+
       <Textarea
-        placeholder='Collez un JSON { "items": [...] } ici'
+        placeholder='Collez un JSON au format { "items": [...] }'
         value={json}
         onChange={(event) => setJson(event.target.value)}
       />

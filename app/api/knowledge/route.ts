@@ -2,7 +2,9 @@ import { Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { computeSpacedRepetition } from "@/domain/services/spaced-repetition";
 import { knowledgeFilterSchema, knowledgeSchema } from "@/features/knowledge/schemas";
+import { getAuthSession } from "@/lib/auth";
 import { requireUserId, unauthorized } from "@/lib/http";
+import { canCreateQuestions } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { upsertStreakEntry } from "@/lib/gamification";
 
@@ -13,7 +15,7 @@ export async function GET(request: NextRequest) {
   const query = Object.fromEntries(request.nextUrl.searchParams.entries());
   const parsed = knowledgeFilterSchema.safeParse(query);
   if (!parsed.success) {
-    return NextResponse.json({ message: "Invalid query", issues: parsed.error.flatten() }, { status: 400 });
+    return NextResponse.json({ message: "Parametres invalides", issues: parsed.error.flatten() }, { status: 400 });
   }
 
   const where: Prisma.KnowledgeWhereInput = {
@@ -50,19 +52,23 @@ export async function GET(request: NextRequest) {
     total,
     page: parsed.data.page,
     pageSize: parsed.data.pageSize,
-    view: parsed.data.view,
     items
   });
 }
 
 export async function POST(request: Request) {
-  const userId = await requireUserId();
+  const session = await getAuthSession();
+  const userId = session?.user?.id;
   if (!userId) return unauthorized();
+
+  if (!canCreateQuestions(session.user.role, session.user.email)) {
+    return NextResponse.json({ message: "Vous n'avez pas le droit de creer des questions" }, { status: 403 });
+  }
 
   const payload = await request.json();
   const parsed = knowledgeSchema.safeParse(payload);
   if (!parsed.success) {
-    return NextResponse.json({ message: "Invalid payload", issues: parsed.error.flatten() }, { status: 400 });
+    return NextResponse.json({ message: "Donnees invalides", issues: parsed.error.flatten() }, { status: 400 });
   }
 
   const startLearning = computeSpacedRepetition({
@@ -74,12 +80,12 @@ export async function POST(request: Request) {
   const created = await prisma.knowledge.create({
     data: {
       title: parsed.data.title,
-      content: parsed.data.content,
+      content: parsed.data.content ?? parsed.data.title,
       answer: parsed.data.answer,
-      categoryId: parsed.data.categoryId,
+      categoryId: parsed.data.categoryId ?? null,
       subCategory: parsed.data.subCategory || null,
-      difficulty: parsed.data.difficulty,
-      dateReference: parsed.data.dateReference ? new Date(parsed.data.dateReference) : null,
+      difficulty: parsed.data.difficulty ?? null,
+      dateReference: null,
       tags: parsed.data.tags,
       userId,
       nextReviewDate: startLearning.nextReviewDate,

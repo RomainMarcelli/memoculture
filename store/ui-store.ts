@@ -12,8 +12,6 @@ type UiState = {
   toasts: ToastItem[];
   pushToast: (toast: Omit<ToastItem, "id">) => void;
   removeToast: (id: string) => void;
-  knowledgeView: "card" | "list";
-  setKnowledgeView: (view: "card" | "list") => void;
 };
 
 export const useUiStore = create<UiState>((set) => ({
@@ -27,9 +25,5 @@ export const useUiStore = create<UiState>((set) => ({
   },
   removeToast(id) {
     set((state) => ({ toasts: state.toasts.filter((item) => item.id !== id) }));
-  },
-  knowledgeView: "card",
-  setKnowledgeView(view) {
-    set({ knowledgeView: view });
   }
 }));

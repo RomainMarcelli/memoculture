@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Calendar, Loader2 } from "lucide-react";
+import { ChevronDown, Loader2 } from "lucide-react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
@@ -26,14 +26,13 @@ export function KnowledgeForm({ categories }: KnowledgeFormProps) {
   const router = useRouter();
   const pushToast = useUiStore((state) => state.pushToast);
   const [loading, setLoading] = useState(false);
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const [form, setForm] = useState({
-    title: "",
-    content: "",
+    question: "",
     answer: "",
-    categoryId: categories[0]?.id ?? "",
+    categoryId: "",
+    difficulty: "",
     subCategory: "",
-    difficulty: 3,
-    dateReference: "",
     tagsText: ""
   });
 
@@ -41,16 +40,14 @@ export function KnowledgeForm({ categories }: KnowledgeFormProps) {
     setForm((current) => ({ ...current, [key]: value }));
   }
 
-  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function submit() {
     const payload = {
-      title: form.title,
-      content: form.content,
-      answer: form.answer,
-      categoryId: form.categoryId,
-      subCategory: form.subCategory,
-      difficulty: form.difficulty,
-      dateReference: form.dateReference,
+      title: form.question.trim(),
+      content: form.question.trim(),
+      answer: form.answer.trim(),
+      categoryId: form.categoryId || undefined,
+      difficulty: form.difficulty ? Number(form.difficulty) : undefined,
+      subCategory: form.subCategory || undefined,
       tags: form.tagsText
         .split(",")
         .map((item) => item.trim())
@@ -59,7 +56,7 @@ export function KnowledgeForm({ categories }: KnowledgeFormProps) {
 
     const parsed = knowledgeSchema.safeParse(payload);
     if (!parsed.success) {
-      pushToast({ message: "Vérifie les champs obligatoires", type: "error" });
+      pushToast({ message: "Question et reponse obligatoires", type: "error" });
       return;
     }
 
@@ -69,7 +66,7 @@ export function KnowledgeForm({ categories }: KnowledgeFormProps) {
         method: "POST",
         body: JSON.stringify(parsed.data)
       });
-      pushToast({ message: "Connaissance ajoutée", type: "success" });
+      pushToast({ message: "Question enregistree", type: "success" });
       router.push("/knowledge");
       router.refresh();
     } catch (error) {
@@ -79,83 +76,102 @@ export function KnowledgeForm({ categories }: KnowledgeFormProps) {
     }
   }
 
+  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await submit();
+  }
+
+  async function onCtrlEnter(event: React.KeyboardEvent<HTMLTextAreaElement>) {
+    if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+      event.preventDefault();
+      if (!loading) await submit();
+    }
+  }
+
   return (
-    <motion.form initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-4" onSubmit={onSubmit}>
-      <Card className="space-y-4 p-5">
+    <motion.form initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-4" onSubmit={onSubmit}>
+      <Card className="space-y-4 p-6">
         <div>
-          <CardTitle>Nouvelle information</CardTitle>
-          <CardDescription>Ajoutez une question/réponse avec métadonnées pour la révision intelligente.</CardDescription>
+          <CardTitle>Nouvelle question</CardTitle>
+          <CardDescription>Format rapide: question + reponse. Ctrl+Entree pour sauvegarder.</CardDescription>
         </div>
 
         <div className="space-y-2">
-          <label className="text-xs text-slate-400">Question</label>
-          <Input value={form.title} onChange={(event) => update("title", event.target.value)} required />
+          <label className="text-xs text-slate-400">Question *</label>
+          <Textarea
+            autoFocus
+            value={form.question}
+            onChange={(event) => update("question", event.target.value)}
+            onKeyDown={onCtrlEnter}
+            placeholder="En quelle annee l'ecole est devenue obligatoire ?"
+            required
+          />
         </div>
+
         <div className="space-y-2">
-          <label className="text-xs text-slate-400">Contexte / contenu</label>
-          <Textarea value={form.content} onChange={(event) => update("content", event.target.value)} required />
+          <label className="text-xs text-slate-400">Reponse *</label>
+          <Textarea
+            value={form.answer}
+            onChange={(event) => update("answer", event.target.value)}
+            onKeyDown={onCtrlEnter}
+            placeholder="En 1882 par la loi Ferry."
+            required
+          />
         </div>
+
         <div className="space-y-2">
-          <label className="text-xs text-slate-400">Réponse</label>
-          <Textarea value={form.answer} onChange={(event) => update("answer", event.target.value)} required />
+          <label className="text-xs text-slate-400">Categorie (optionnel)</label>
+          <Select value={form.categoryId} onChange={(event) => update("categoryId", event.target.value)}>
+            <option value="">Sans categorie</option>
+            {categories.map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.name}
+              </option>
+            ))}
+          </Select>
         </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-2">
-            <label className="text-xs text-slate-400">Catégorie</label>
-            <Select value={form.categoryId} onChange={(event) => update("categoryId", event.target.value)} required>
-              {categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-            </Select>
+
+        <button
+          type="button"
+          className="flex w-full items-center justify-between rounded-xl border border-slate-700 bg-slate-900/60 px-4 py-3 text-sm text-slate-200"
+          onClick={() => setShowAdvanced((current) => !current)}
+        >
+          Options avancees
+          <ChevronDown className={`h-4 w-4 transition ${showAdvanced ? "rotate-180" : ""}`} />
+        </button>
+
+        {showAdvanced ? (
+          <div className="grid gap-3 md:grid-cols-2">
+            <div className="space-y-2">
+              <label className="text-xs text-slate-400">Niveau</label>
+              <Select value={form.difficulty} onChange={(event) => update("difficulty", event.target.value)}>
+                <option value="">Non defini</option>
+                {[1, 2, 3, 4, 5].map((difficulty) => (
+                  <option key={difficulty} value={difficulty}>
+                    Niveau {difficulty}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <label className="text-xs text-slate-400">Sous-categorie</label>
+              <Input value={form.subCategory} onChange={(event) => update("subCategory", event.target.value)} />
+            </div>
+            <div className="space-y-2 md:col-span-2">
+              <label className="text-xs text-slate-400">Tags (separes par virgule)</label>
+              <Input value={form.tagsText} onChange={(event) => update("tagsText", event.target.value)} />
+            </div>
           </div>
-          <div className="space-y-2">
-            <label className="text-xs text-slate-400">Difficulté</label>
-            <Select
-              value={String(form.difficulty)}
-              onChange={(event) => update("difficulty", Number(event.target.value))}
-              required
-            >
-              {[1, 2, 3, 4, 5].map((difficulty) => (
-                <option key={difficulty} value={difficulty}>
-                  Niveau {difficulty}
-                </option>
-              ))}
-            </Select>
-          </div>
-        </div>
+        ) : null}
 
-        <div className="space-y-2">
-          <label className="text-xs text-slate-400">Sous-catégorie</label>
-          <Input value={form.subCategory} onChange={(event) => update("subCategory", event.target.value)} />
-        </div>
-
-        <div className="space-y-2">
-          <label className="text-xs text-slate-400">Date associée</label>
-          <div className="relative">
-            <Calendar className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
-            <Input
-              type="date"
-              className="pl-10"
-              value={form.dateReference}
-              onChange={(event) => update("dateReference", event.target.value)}
-            />
-          </div>
-        </div>
-        <div className="space-y-2">
-          <label className="text-xs text-slate-400">Tags (séparés par virgule)</label>
-          <Input value={form.tagsText} onChange={(event) => update("tagsText", event.target.value)} />
-        </div>
-
-        <Button className="w-full" type="submit" disabled={loading}>
+        <Button className="w-full md:w-auto" type="submit" disabled={loading}>
           {loading ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               Enregistrement...
             </>
           ) : (
-            "Ajouter"
+            "Enregistrer la question"
           )}
         </Button>
       </Card>

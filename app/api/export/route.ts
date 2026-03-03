@@ -19,9 +19,9 @@ export async function GET() {
       title: item.title,
       content: item.content,
       answer: item.answer,
-      categoryName: item.category.name,
+      categoryName: item.category?.name,
       subCategory: item.subCategory ?? undefined,
-      difficulty: item.difficulty,
+      difficulty: item.difficulty ?? undefined,
       tags: item.tags,
       dateReference: item.dateReference?.toISOString()
     }))

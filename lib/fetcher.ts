@@ -8,7 +8,7 @@ export async function fetchJson<T>(input: RequestInfo | URL, init?: RequestInit)
   });
 
   if (!response.ok) {
-    let message = "Request error";
+    let message = "Erreur de requete";
     try {
       const payload = (await response.json()) as { message?: string };
       message = payload.message ?? message;

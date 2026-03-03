@@ -7,7 +7,7 @@ export type QuizItem = {
   title: string;
   content: string;
   answer: string;
-  category: { name: string; color: string };
+  category: { name: string; color: string } | null;
 };
 
 type QuizState = {

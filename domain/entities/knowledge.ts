@@ -5,10 +5,10 @@ export type KnowledgeEntity = {
   title: string;
   content: string;
   answer: string;
-  categoryId: string;
+  categoryId: string | null;
   subCategory: string | null;
   tags: string[];
-  difficulty: Difficulty;
+  difficulty: Difficulty | null;
   dateReference: Date | null;
   nextReviewDate: Date;
   repetitionLevel: number;
