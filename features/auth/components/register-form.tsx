@@ -20,12 +20,28 @@ export function RegisterForm() {
     event.preventDefault();
     setLoading(true);
     try {
+      const payload = {
+        email: email.trim(),
+        password,
+        ...(name.trim() ? { name: name.trim() } : {})
+      };
+
       await fetchJson("/api/auth/register", {
         method: "POST",
-        body: JSON.stringify({ name, email, password })
+        body: JSON.stringify(payload)
       });
-      await signIn("credentials", { email, password, redirect: false });
-      pushToast({ message: "Compte créé", type: "success" });
+
+      const signInResult = await signIn("credentials", {
+        email: email.trim(),
+        password,
+        redirect: false
+      });
+
+      if (signInResult?.error) {
+        throw new Error("Connexion automatique impossible, connectez-vous manuellement");
+      }
+
+      pushToast({ message: "Compte cree", type: "success" });
       router.push("/dashboard");
       router.refresh();
     } catch (error) {
@@ -47,14 +63,14 @@ export function RegisterForm() {
       />
       <Input
         type="password"
-        placeholder="Mot de passe (8+ caractères)"
+        placeholder="Mot de passe (8+ caracteres)"
         value={password}
         onChange={(event) => setPassword(event.target.value)}
         minLength={8}
         required
       />
       <Button className="w-full" disabled={loading} type="submit">
-        {loading ? "Création..." : "Créer le compte"}
+        {loading ? "Creation..." : "Creer le compte"}
       </Button>
     </form>
   );

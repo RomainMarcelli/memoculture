@@ -16,7 +16,7 @@ Application web PWA de revision culturelle personnelle, orientee desktop-first.
 - Page **Savoir** reconstruite:
   - cartes modernes avec animation flip 3D (question/reponse)
   - recherche, filtres, tri, pagination
-  - bouton "Afficher les informations" (categorie/niveau/date)
+  - details (categorie/niveau/date) pilotables par preference utilisateur
   - bouton "Ajouter une question" en haut a droite
 - Administration:
   - admin unique: `r.marcelli31@gmail.com`
@@ -86,7 +86,13 @@ npm run dev
 ```bash
 npm run lint
 npm run test
+npm run test:coverage
+npm run test:e2e
 ```
+
+## Rapport de tests
+
+- Audit complet et plan de couverture: `docs/testing-audit-report.md`
 
 ## Endpoints cles
 

@@ -1,17 +1,10 @@
 import { NextResponse } from "next/server";
+import { isDailyAnswerCorrect } from "@/domain/services/answer-normalization";
 import { computeSpacedRepetition } from "@/domain/services/spaced-repetition";
 import { dailyGradeSchema } from "@/features/daily/schemas";
 import { grantBadgesIfEligible, upsertStreakEntry } from "@/lib/gamification";
 import { requireUserId, unauthorized } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
-
-function normalizeForCompare(value: string) {
-  return value
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]/g, "");
-}
 
 export async function POST(request: Request) {
   const userId = await requireUserId();
@@ -30,9 +23,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ message: "Question introuvable" }, { status: 404 });
   }
 
-  const expected = normalizeForCompare(knowledge.answer);
-  const userAnswer = normalizeForCompare(parsed.data.answer);
-  const isCorrect = userAnswer.length > 0 && userAnswer === expected;
+  const isCorrect = isDailyAnswerCorrect({
+    expected: knowledge.answer,
+    candidate: parsed.data.answer
+  });
   const grade: 0 | 2 = isCorrect ? 2 : 0;
 
   const next = computeSpacedRepetition({

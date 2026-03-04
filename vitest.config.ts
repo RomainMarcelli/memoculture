@@ -10,6 +10,7 @@ export default defineConfig({
     globals: true,
     environment: "jsdom",
     setupFiles: ["./vitest.setup.ts"],
+    exclude: ["tests/e2e/**", "node_modules/**", "dist/**", ".next/**"],
     coverage: {
       provider: "v8",
       reporter: ["text", "html"],
