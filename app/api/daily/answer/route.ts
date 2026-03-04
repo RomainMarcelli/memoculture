@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
-import { isDailyAnswerCorrect } from "@/domain/services/answer-normalization";
+import { evaluateAnswer, normalizeAnswer } from "@/domain/services/answer-normalization";
+import { resolveReviewGrade } from "@/domain/services/review-grade";
 import { computeSpacedRepetition } from "@/domain/services/spaced-repetition";
 import { dailyGradeSchema } from "@/features/daily/schemas";
+import { saveAnswerHistory } from "@/lib/answer-history";
 import { grantBadgesIfEligible, upsertStreakEntry } from "@/lib/gamification";
 import { requireUserId, unauthorized } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
@@ -23,11 +25,55 @@ export async function POST(request: Request) {
     return NextResponse.json({ message: "Question introuvable" }, { status: 404 });
   }
 
-  const isCorrect = isDailyAnswerCorrect({
-    expected: knowledge.answer,
-    candidate: parsed.data.answer
+  const now = new Date();
+  const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const dayEnd = new Date(dayStart);
+  dayEnd.setUTCDate(dayEnd.getUTCDate() + 1);
+
+  const existingAnswer = await prisma.dailyAnswer.findFirst({
+    where: {
+      userId,
+      knowledgeId: knowledge.id,
+      answeredAt: {
+        gte: dayStart,
+        lt: dayEnd
+      }
+    },
+    orderBy: {
+      answeredAt: "desc"
+    }
   });
-  const grade: 0 | 2 = isCorrect ? 2 : 0;
+
+  const explanation =
+    knowledge.content && normalizeAnswer(knowledge.content) !== normalizeAnswer(knowledge.title) ? knowledge.content : null;
+
+  if (existingAnswer) {
+    return NextResponse.json({
+      isCorrect: existingAnswer.grade > 0,
+      expectedAnswer: knowledge.answer,
+      explanation,
+      outcome: existingAnswer.grade > 0 ? "correct" : "incorrect",
+      confidence: "MEDIUM",
+      locked: true,
+      alreadyAnswered: true
+    });
+  }
+
+  const confidence = parsed.data.confidence ?? "MEDIUM";
+  const normalizedCandidate = parsed.data.answer.trim();
+  const evaluation = parsed.data.idk
+    ? { outcome: "idk" as const, isCorrect: false, isAlmost: false }
+    : evaluateAnswer({
+        expected: knowledge.answer,
+        candidate: normalizedCandidate
+      });
+
+  const isCorrect = evaluation.outcome === "correct" || evaluation.outcome === "almost";
+  const grade = resolveReviewGrade({
+    success: isCorrect,
+    confidence,
+    outcome: evaluation.outcome
+  });
 
   const next = computeSpacedRepetition({
     repetitionLevel: knowledge.repetitionLevel,
@@ -55,11 +101,26 @@ export async function POST(request: Request) {
     upsertStreakEntry(userId, isCorrect ? 3 : 1)
   ]);
 
-  const granted = await grantBadgesIfEligible(userId);
+  await saveAnswerHistory({
+    userId,
+    knowledgeId: knowledge.id,
+    mode: "DAILY",
+    candidateAnswer: normalizedCandidate || null,
+    expectedAnswer: knowledge.answer,
+    outcome: evaluation.outcome,
+    confidence
+  });
+
+  // Keep the validation response fast; badge grant can run in the background.
+  void grantBadgesIfEligible(userId).catch(() => undefined);
 
   return NextResponse.json({
     isCorrect,
     expectedAnswer: knowledge.answer,
-    grantedBadges: granted
+    explanation,
+    outcome: evaluation.outcome,
+    confidence,
+    locked: true,
+    alreadyAnswered: false
   });
 }

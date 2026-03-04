@@ -14,3 +14,7 @@ export const importSchema = z.object({
     })
   )
 });
+
+export const csvImportSchema = z.object({
+  csv: z.string().min(1)
+});

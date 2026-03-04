@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { computeSpacedRepetition } from "@/domain/services/spaced-repetition";
 import { saveExternalQuestionSchema } from "@/features/explore/schemas";
 import { getAuthSession } from "@/lib/auth";
+import { findSimilarKnowledgeForUser } from "@/lib/duplicate-detection";
 import { unauthorized } from "@/lib/http";
 import { canCreateQuestions } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
@@ -42,6 +43,19 @@ export async function POST(request: Request) {
     successRate: 0,
     grade: 1
   });
+
+  const duplicate = await findSimilarKnowledgeForUser(userId, {
+    title: parsed.data.question,
+    answer: parsed.data.answer
+  });
+  if (duplicate) {
+    return NextResponse.json(
+      {
+        message: `Question trop proche d'une existante ("${duplicate.title}", similarite ${Math.round(duplicate.score * 100)}%).`
+      },
+      { status: 409 }
+    );
+  }
 
   const knowledge = await prisma.knowledge.create({
     data: {

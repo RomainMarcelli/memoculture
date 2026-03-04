@@ -28,8 +28,15 @@ type KnowledgeItem = {
   content: string;
   difficulty: number | null;
   createdAt: string;
+  nextReviewDate: string;
   categoryId: string | null;
   category: Category | null;
+  historyPreview: {
+    mode: "DAILY" | "QUIZ";
+    outcome: "correct" | "almost" | "wrong";
+    confidence: "SURE" | "MEDIUM" | "GUESS";
+    answeredAt: string;
+  }[];
 };
 
 type Payload = {
@@ -49,6 +56,7 @@ type EditState = {
   id: string;
   title: string;
   answer: string;
+  explanation: string;
   categoryId: string;
   difficulty: string;
 };
@@ -57,7 +65,9 @@ const sortOptions = [
   { label: "Plus recentes", value: "createdAt:desc" },
   { label: "Plus anciennes", value: "createdAt:asc" },
   { label: "Difficulte croissante", value: "difficulty:asc" },
-  { label: "Difficulte decroissante", value: "difficulty:desc" }
+  { label: "Difficulte decroissante", value: "difficulty:desc" },
+  { label: "Revision la plus urgente", value: "nextReviewDate:asc" },
+  { label: "Revision la plus lointaine", value: "nextReviewDate:desc" }
 ];
 
 function hexToRgba(hexColor: string, alpha: number) {
@@ -69,18 +79,48 @@ function hexToRgba(hexColor: string, alpha: number) {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
+function outcomeLabel(outcome: "correct" | "almost" | "wrong") {
+  if (outcome === "correct") return "Juste";
+  if (outcome === "almost") return "Presque";
+  return "Faux";
+}
+
+function outcomeTone(outcome: "correct" | "almost" | "wrong") {
+  if (outcome === "correct") return "border-emerald-400/50 bg-emerald-500/10 text-emerald-200";
+  if (outcome === "almost") return "border-amber-400/50 bg-amber-500/10 text-amber-200";
+  return "border-rose-400/50 bg-rose-500/10 text-rose-200";
+}
+
+function reviewStatus(nextReviewDateIso: string) {
+  const now = new Date();
+  const dueDate = new Date(nextReviewDateIso);
+  if (Number.isNaN(dueDate.getTime())) {
+    return { label: "Date revision inconnue", tone: "bg-slate-700/50 text-slate-100" };
+  }
+  if (dueDate.getTime() <= now.getTime()) {
+    return { label: "A revoir maintenant", tone: "bg-rose-500/20 text-rose-100" };
+  }
+  if (dueDate.getTime() - now.getTime() <= 1000 * 60 * 60 * 24) {
+    return { label: "A revoir aujourd'hui", tone: "bg-amber-500/20 text-amber-100" };
+  }
+  return { label: `Prochaine revision ${format(dueDate, "dd/MM")}`, tone: "bg-emerald-500/20 text-emerald-100" };
+}
+
 export function KnowledgeList({ categories, isAdmin, showDetailsByDefault }: KnowledgeListProps) {
   const pushToast = useUiStore((state) => state.pushToast);
   const [search, setSearch] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [difficulty, setDifficulty] = useState("");
   const [sort, setSort] = useState(sortOptions[0].value);
+  const [reviewScope, setReviewScope] = useState<"all" | "due-now">("all");
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [payload, setPayload] = useState<Payload>({ total: 0, page: 1, pageSize: 12, items: [] });
   const [flipped, setFlipped] = useState<Record<string, boolean>>({});
+  const [expandedHistory, setExpandedHistory] = useState<Record<string, boolean>>({});
   const [editing, setEditing] = useState<EditState | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [prioritizingId, setPrioritizingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const debouncedSearch = useDebouncedValue(search, 300);
@@ -97,6 +137,7 @@ export function KnowledgeList({ categories, isAdmin, showDetailsByDefault }: Kno
     if (debouncedSearch) params.set("q", debouncedSearch);
     if (categoryId) params.set("categoryId", categoryId);
     if (difficulty) params.set("difficulty", difficulty);
+    if (reviewScope === "due-now") params.set("dueNow", "true");
 
     try {
       const data = await fetchJson<Payload>(`/api/knowledge?${params.toString()}`);
@@ -111,7 +152,7 @@ export function KnowledgeList({ categories, isAdmin, showDetailsByDefault }: Kno
   useEffect(() => {
     void loadData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [categoryId, debouncedSearch, difficulty, page, sortBy, sortOrder]);
+  }, [categoryId, debouncedSearch, difficulty, page, reviewScope, sortBy, sortOrder]);
 
   const pages = useMemo(() => Math.max(1, Math.ceil(payload.total / payload.pageSize)), [payload.pageSize, payload.total]);
 
@@ -123,7 +164,7 @@ export function KnowledgeList({ categories, isAdmin, showDetailsByDefault }: Kno
         method: "PATCH",
         body: JSON.stringify({
           title: editing.title,
-          content: editing.title,
+          content: editing.explanation.trim() || undefined,
           answer: editing.answer,
           categoryId: editing.categoryId || null,
           difficulty: editing.difficulty ? Number(editing.difficulty) : null
@@ -154,10 +195,23 @@ export function KnowledgeList({ categories, isAdmin, showDetailsByDefault }: Kno
     }
   }
 
+  async function prioritizeReviewNow(knowledgeId: string) {
+    setPrioritizingId(knowledgeId);
+    try {
+      await fetchJson(`/api/knowledge/${knowledgeId}/review-now`, { method: "POST" });
+      pushToast({ message: "Question remise en priorite de revision", type: "success" });
+      await loadData();
+    } catch (error) {
+      pushToast({ message: error instanceof Error ? error.message : "Impossible de prioriser la revision", type: "error" });
+    } finally {
+      setPrioritizingId(null);
+    }
+  }
+
   return (
     <div className="space-y-4">
       <Card className="space-y-3 p-4 lg:p-5">
-        <div className="grid gap-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr]">
+        <div className="grid gap-2 lg:grid-cols-[1.2fr_1fr_1fr_1fr_1fr]">
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
             <Input
@@ -205,6 +259,16 @@ export function KnowledgeList({ categories, isAdmin, showDetailsByDefault }: Kno
               </option>
             ))}
           </Select>
+          <Select
+            value={reviewScope}
+            onChange={(event) => {
+              setPage(1);
+              setReviewScope(event.target.value as "all" | "due-now");
+            }}
+          >
+            <option value="all">Toutes revisions</option>
+            <option value="due-now">A revoir maintenant</option>
+          </Select>
         </div>
       </Card>
 
@@ -248,6 +312,10 @@ export function KnowledgeList({ categories, isAdmin, showDetailsByDefault }: Kno
           {payload.items.map((item, index) => {
             const color = item.category?.color ?? "#334155";
             const isFlipped = Boolean(flipped[item.id]);
+            const isHistoryExpanded = Boolean(expandedHistory[item.id]);
+            const displayedHistory = isHistoryExpanded ? item.historyPreview : item.historyPreview.slice(0, 2);
+            const canExpandHistory = item.historyPreview.length > 2;
+            const review = reviewStatus(item.nextReviewDate);
             const cardBackground = `linear-gradient(180deg, ${hexToRgba(color, 0.18)} 0%, rgba(2, 6, 23, 0.75) 60%)`;
 
             return (
@@ -278,6 +346,45 @@ export function KnowledgeList({ categories, isAdmin, showDetailsByDefault }: Kno
                             <Badge>{format(new Date(item.createdAt), "dd/MM/yyyy")}</Badge>
                           </div>
                         ) : null}
+                        <div>
+                          <Badge className={review.tone}>{review.label}</Badge>
+                        </div>
+                        <div className="space-y-1.5">
+                          <p className="text-[11px] uppercase tracking-[0.12em] text-slate-400">Historique recent</p>
+                          {item.historyPreview.length === 0 ? (
+                            <p className="text-xs text-slate-300">Aucune reponse recente.</p>
+                          ) : (
+                            <div className="space-y-1.5">
+                              {displayedHistory.map((entry, entryIndex) => (
+                                <div
+                                  key={`${entry.answeredAt}-${entry.mode}-${entryIndex}`}
+                                  className={`rounded-lg border px-2 py-1 text-xs ${outcomeTone(entry.outcome)}`}
+                                >
+                                  <span className="font-medium">{outcomeLabel(entry.outcome)}</span>
+                                  {" - "}
+                                  {entry.mode === "DAILY" ? "Daily" : "Quiz"}
+                                  {" - "}
+                                  {format(new Date(entry.answeredAt), "dd/MM HH:mm")}
+                                </div>
+                              ))}
+                              {canExpandHistory ? (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-7 px-2 text-xs text-slate-300 hover:text-white"
+                                  onClick={() =>
+                                    setExpandedHistory((current) => ({
+                                      ...current,
+                                      [item.id]: !current[item.id]
+                                    }))
+                                  }
+                                >
+                                  {isHistoryExpanded ? "Voir moins" : "Voir plus"}
+                                </Button>
+                              ) : null}
+                            </div>
+                          )}
+                        </div>
                       </div>
 
                       <div className="space-y-2">
@@ -304,6 +411,7 @@ export function KnowledgeList({ categories, isAdmin, showDetailsByDefault }: Kno
                                     id: item.id,
                                     title: item.title,
                                     answer: item.answer,
+                                    explanation: item.content !== item.title ? item.content : "",
                                     categoryId: item.categoryId ?? "",
                                     difficulty: item.difficulty ? String(item.difficulty) : ""
                                   })
@@ -317,6 +425,14 @@ export function KnowledgeList({ categories, isAdmin, showDetailsByDefault }: Kno
                             </>
                           ) : null}
                         </div>
+                        <Button
+                          variant="ghost"
+                          className="w-full"
+                          disabled={prioritizingId === item.id}
+                          onClick={() => void prioritizeReviewNow(item.id)}
+                        >
+                          {prioritizingId === item.id ? "Mise a jour..." : "Reviser maintenant"}
+                        </Button>
                       </div>
                     </Card>
 
@@ -375,6 +491,13 @@ export function KnowledgeList({ categories, isAdmin, showDetailsByDefault }: Kno
               <Textarea
                 value={editing.answer}
                 onChange={(event) => setEditing((current) => (current ? { ...current, answer: event.target.value } : null))}
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="text-xs text-slate-400">Explication (optionnel)</label>
+              <Textarea
+                value={editing.explanation}
+                onChange={(event) => setEditing((current) => (current ? { ...current, explanation: event.target.value } : null))}
               />
             </div>
             <div className="grid gap-2 md:grid-cols-2">

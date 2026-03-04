@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Download, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
+import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { fetchJson } from "@/lib/fetcher";
 import { useUiStore } from "@/store/ui-store";
@@ -11,7 +12,8 @@ import { useUiStore } from "@/store/ui-store";
 export function ImportExportCard() {
   const pushToast = useUiStore((state) => state.pushToast);
   const [loading, setLoading] = useState(false);
-  const [json, setJson] = useState("");
+  const [mode, setMode] = useState<"json" | "csv">("json");
+  const [payloadText, setPayloadText] = useState("");
 
   async function exportJson() {
     setLoading(true);
@@ -32,18 +34,26 @@ export function ImportExportCard() {
     }
   }
 
-  async function importJson() {
+  async function importPayload() {
     setLoading(true);
     try {
-      const parsed = JSON.parse(json);
-      await fetchJson("/api/import", {
-        method: "POST",
-        body: JSON.stringify(parsed)
-      });
-      pushToast({ message: "Import termine", type: "success" });
-      setJson("");
+      if (mode === "json") {
+        const parsed = JSON.parse(payloadText);
+        await fetchJson("/api/import", {
+          method: "POST",
+          body: JSON.stringify(parsed)
+        });
+      } else {
+        await fetchJson("/api/import/csv", {
+          method: "POST",
+          body: JSON.stringify({ csv: payloadText })
+        });
+      }
+
+      pushToast({ message: `Import ${mode.toUpperCase()} termine`, type: "success" });
+      setPayloadText("");
     } catch (error) {
-      pushToast({ message: error instanceof Error ? error.message : "JSON invalide", type: "error" });
+      pushToast({ message: error instanceof Error ? error.message : `${mode.toUpperCase()} invalide`, type: "error" });
     } finally {
       setLoading(false);
     }
@@ -52,25 +62,36 @@ export function ImportExportCard() {
   return (
     <Card className="space-y-4 p-5">
       <div>
-        <CardTitle>Donnees JSON</CardTitle>
-        <CardDescription className="mt-1">Exportez et restaurez vos questions en quelques clics.</CardDescription>
+        <CardTitle>Donnees JSON / CSV</CardTitle>
+        <CardDescription className="mt-1">
+          Exportez vos questions et importez-les au format JSON ou CSV (CSV: en-tetes title,content,answer,...).
+        </CardDescription>
       </div>
 
-      <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-        <Button variant="secondary" className="h-11 justify-center gap-2" disabled={loading} onClick={exportJson}>
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
+        <Button variant="secondary" className="h-11 justify-center gap-2 md:col-span-1" disabled={loading} onClick={exportJson}>
           <Download className="h-4 w-4" />
           Exporter mes donnees
         </Button>
-        <Button variant="default" className="h-11 justify-center gap-2" disabled={loading || !json.trim()} onClick={importJson}>
+        <Select value={mode} onChange={(event) => setMode(event.target.value as "json" | "csv")}
+        >
+          <option value="json">Mode import JSON</option>
+          <option value="csv">Mode import CSV</option>
+        </Select>
+        <Button variant="default" className="h-11 justify-center gap-2" disabled={loading || !payloadText.trim()} onClick={importPayload}>
           <Upload className="h-4 w-4" />
-          Importer ce JSON
+          Importer ce {mode.toUpperCase()}
         </Button>
       </div>
 
       <Textarea
-        placeholder='Collez un JSON au format { "items": [...] }'
-        value={json}
-        onChange={(event) => setJson(event.target.value)}
+        placeholder={
+          mode === "json"
+            ? 'Collez un JSON au format { "items": [...] }'
+            : "Collez un CSV avec en-tete: title,content,answer,categoryName,subCategory,difficulty,tags,dateReference"
+        }
+        value={payloadText}
+        onChange={(event) => setPayloadText(event.target.value)}
       />
     </Card>
   );

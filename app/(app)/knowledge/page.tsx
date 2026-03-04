@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { KnowledgeList } from "@/features/knowledge/components/knowledge-list";
 import { getAuthSession } from "@/lib/auth";
 import { canCreateQuestions, isAdminUser } from "@/lib/permissions";
+import { isMissingColumnError } from "@/lib/prisma-errors";
 import { prisma } from "@/lib/prisma";
 
 export default async function KnowledgePage() {
@@ -20,6 +21,11 @@ export default async function KnowledgePage() {
     prisma.user.findUnique({
       where: { id: userId },
       select: { showKnowledgeDetails: true }
+    }).catch((error) => {
+      if (isMissingColumnError(error, "showKnowledgeDetails")) {
+        return null;
+      }
+      throw error;
     })
   ]);
 

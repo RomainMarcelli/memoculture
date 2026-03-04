@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import { usePathname } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
-import { BookOpen, Brain, ChartNoAxesCombined, Compass, Database, Home, PlusCircle, Settings2, Target } from "lucide-react";
+import { Bell, BookOpen, Brain, CalendarDays, ChartNoAxesCombined, Compass, Database, Home, PlusCircle, RefreshCcw, Settings2, TrendingUp } from "lucide-react";
 import { canCreateQuestions, type AppRole } from "@/lib/permissions";
 import { isNavItemActive } from "@/lib/navigation";
 import { cn } from "@/utils/cn";
@@ -25,8 +25,10 @@ const baseLinks = [
   { href: "/knowledge", label: "Savoir", icon: BookOpen },
   { href: "/explore", label: "Explorer", icon: Compass },
   { href: "/quiz", label: "Session de questions", icon: Brain },
-  { href: "/daily", label: "Question du jour", icon: Target },
-  { href: "/review", label: "Revision", icon: Brain },
+  { href: "/daily", label: "Question du jour", icon: CalendarDays },
+  { href: "/review", label: "Revision", icon: RefreshCcw },
+  { href: "/notifications", label: "Notifications", icon: Bell },
+  { href: "/weekly", label: "Progression hebdo", icon: TrendingUp },
   { href: "/stats", label: "Statistiques", icon: ChartNoAxesCombined },
   { href: "/data", label: "Donnees", icon: Database },
   { href: "/settings", label: "Compte", icon: Settings2 }

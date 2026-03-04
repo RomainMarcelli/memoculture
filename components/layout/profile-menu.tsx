@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { ChevronDown, LogOut, UserCircle2 } from "lucide-react";
 import { signOut } from "next-auth/react";
 import { Button } from "@/components/ui/button";
@@ -42,6 +43,12 @@ export function ProfileMenu({ name, email }: ProfileMenuProps) {
           <p className="text-sm font-medium text-slate-100">{name || "Utilisateur"}</p>
           <p className="mt-1 truncate text-xs text-slate-400">{email}</p>
           <div className="mt-3 border-t border-slate-800 pt-3">
+            <Link
+              href="/notifications"
+              className="mb-1 block rounded-lg px-2 py-1 text-sm text-slate-300 transition hover:bg-slate-800 hover:text-slate-100"
+            >
+              Voir les notifications
+            </Link>
             <Button variant="ghost" size="sm" className="w-full justify-start" onClick={() => signOut({ callbackUrl: "/login" })}>
               <LogOut className="mr-2 h-4 w-4" />
               Se deconnecter

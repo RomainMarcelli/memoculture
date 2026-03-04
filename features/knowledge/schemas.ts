@@ -26,10 +26,11 @@ export const knowledgeFilterSchema = z.object({
   q: z.string().optional(),
   categoryId: z.string().optional(),
   difficulty: z.coerce.number().int().min(1).max(5).optional(),
+  dueNow: z.enum(["true", "false"]).optional(),
   startDate: z.string().optional(),
   endDate: z.string().optional(),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(50).default(10),
-  sortBy: z.enum(["createdAt", "difficulty", "dateReference", "successRate"]).default("createdAt"),
+  sortBy: z.enum(["createdAt", "difficulty", "dateReference", "successRate", "nextReviewDate"]).default("createdAt"),
   sortOrder: z.enum(["asc", "desc"]).default("desc")
 });

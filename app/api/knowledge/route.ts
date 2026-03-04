@@ -2,7 +2,9 @@ import { Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { computeSpacedRepetition } from "@/domain/services/spaced-repetition";
 import { knowledgeFilterSchema, knowledgeSchema } from "@/features/knowledge/schemas";
+import { listAnswerHistoryPreviewByKnowledgeIds } from "@/lib/answer-history";
 import { getAuthSession } from "@/lib/auth";
+import { findSimilarKnowledgeForUser } from "@/lib/duplicate-detection";
 import { requireUserId, unauthorized } from "@/lib/http";
 import { canCreateQuestions } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
@@ -30,6 +32,9 @@ export async function GET(request: NextRequest) {
   }
   if (parsed.data.categoryId) where.categoryId = parsed.data.categoryId;
   if (parsed.data.difficulty) where.difficulty = parsed.data.difficulty;
+  if (parsed.data.dueNow === "true") {
+    where.nextReviewDate = { lte: new Date() };
+  }
   if (parsed.data.startDate || parsed.data.endDate) {
     where.dateReference = {
       ...(parsed.data.startDate ? { gte: new Date(parsed.data.startDate) } : {}),
@@ -48,11 +53,27 @@ export async function GET(request: NextRequest) {
     })
   ]);
 
+  const historyByKnowledge = await listAnswerHistoryPreviewByKnowledgeIds({
+    userId,
+    knowledgeIds: items.map((item) => item.id),
+    perKnowledge: 5
+  });
+
+  const enrichedItems = items.map((item) => ({
+    ...item,
+    historyPreview: (historyByKnowledge.get(item.id) ?? []).map((entry) => ({
+      mode: entry.mode,
+      outcome: entry.outcome,
+      confidence: entry.confidence,
+      answeredAt: entry.answeredAt.toISOString()
+    }))
+  }));
+
   return NextResponse.json({
     total,
     page: parsed.data.page,
     pageSize: parsed.data.pageSize,
-    items
+    items: enrichedItems
   });
 }
 
@@ -76,6 +97,19 @@ export async function POST(request: Request) {
     successRate: 0,
     grade: 1
   });
+
+  const duplicate = await findSimilarKnowledgeForUser(userId, {
+    title: parsed.data.title,
+    answer: parsed.data.answer
+  });
+  if (duplicate) {
+    return NextResponse.json(
+      {
+        message: `Question trop proche d'une existante ("${duplicate.title}", similarite ${Math.round(duplicate.score * 100)}%).`
+      },
+      { status: 409 }
+    );
+  }
 
   const created = await prisma.knowledge.create({
     data: {

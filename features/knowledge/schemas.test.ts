@@ -28,4 +28,15 @@ describe("knowledge schemas", () => {
     expect(parsed.sortBy).toBe("createdAt");
     expect(parsed.sortOrder).toBe("desc");
   });
+
+  it("accepte le filtre dueNow et le tri nextReviewDate", () => {
+    const parsed = knowledgeFilterSchema.parse({
+      dueNow: "true",
+      sortBy: "nextReviewDate",
+      sortOrder: "asc"
+    });
+    expect(parsed.dueNow).toBe("true");
+    expect(parsed.sortBy).toBe("nextReviewDate");
+    expect(parsed.sortOrder).toBe("asc");
+  });
 });

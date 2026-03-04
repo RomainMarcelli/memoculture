@@ -1,0 +1,84 @@
+{
+  "items": [
+    {
+      "title": "Quelle est la capitale du Canada ?",
+      "content": "La capitale administrative du Canada.",
+      "answer": "Ottawa",
+      "categoryName": "Geographie",
+      "difficulty": 2,
+      "tags": ["geographie", "capitales"]
+    },
+    {
+      "title": "Qui a ecrit Les Miserables ?",
+      "content": "Auteur francais du XIXe siecle.",
+      "answer": "Victor Hugo",
+      "categoryName": "Litterature",
+      "difficulty": 2,
+      "tags": ["litterature", "france"]
+    },
+    {
+      "title": "Combien de continents y a-t-il sur Terre ?",
+      "content": "Reponse scolaire classique.",
+      "answer": "7",
+      "categoryName": "Geographie",
+      "difficulty": 1,
+      "tags": ["geographie", "monde"]
+    },
+    {
+      "title": "Quel est l element chimique dont le symbole est O ?",
+      "content": "Element indispensable a la respiration.",
+      "answer": "Oxygene",
+      "categoryName": "Sciences",
+      "difficulty": 1,
+      "tags": ["chimie", "sciences"]
+    },
+    {
+      "title": "En quelle annee a eu lieu la prise de la Bastille ?",
+      "content": "Date cle de la Revolution francaise.",
+      "answer": "1789",
+      "categoryName": "Histoire",
+      "difficulty": 2,
+      "tags": ["histoire", "france"]
+    },
+    {
+      "title": "Quel est le plus grand ocean du monde ?",
+      "content": "Ocean couvrant la plus grande surface.",
+      "answer": "Ocean Pacifique",
+      "categoryName": "Geographie",
+      "difficulty": 2,
+      "tags": ["geographie", "ocean"]
+    },
+    {
+      "title": "Qui a peint La Joconde ?",
+      "content": "Artiste de la Renaissance italienne.",
+      "answer": "Leonard de Vinci",
+      "categoryName": "Art",
+      "difficulty": 1,
+      "tags": ["art", "peinture"]
+    },
+    {
+      "title": "Quel pays a invente les Jeux olympiques antiques ?",
+      "content": "Civilisation de l Antiquite.",
+      "answer": "Grece",
+      "categoryName": "Histoire",
+      "difficulty": 2,
+      "tags": ["histoire", "sport"]
+    },
+    {
+      "title": "Quelle planete est surnommee la planete rouge ?",
+      "content": "Planete voisine de la Terre.",
+      "answer": "Mars",
+      "categoryName": "Sciences",
+      "difficulty": 1,
+      "tags": ["astronomie", "sciences"]
+    },
+    {
+      "title": "Quel est le resultat de 12 x 8 ?",
+      "content": "Operation de multiplication simple.",
+      "answer": "96",
+      "categoryName": "Mathematiques",
+      "difficulty": 1,
+      "tags": ["mathematiques", "calcul"]
+    }
+  ]
+}

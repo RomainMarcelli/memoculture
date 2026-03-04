@@ -27,9 +27,11 @@ export function KnowledgeForm({ categories }: KnowledgeFormProps) {
   const pushToast = useUiStore((state) => state.pushToast);
   const [loading, setLoading] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [showExplanationInput, setShowExplanationInput] = useState(false);
   const [form, setForm] = useState({
     question: "",
     answer: "",
+    explanation: "",
     categoryId: "",
     difficulty: "",
     subCategory: "",
@@ -43,7 +45,7 @@ export function KnowledgeForm({ categories }: KnowledgeFormProps) {
   async function submit() {
     const payload = {
       title: form.question.trim(),
-      content: form.question.trim(),
+      content: form.explanation.trim() || undefined,
       answer: form.answer.trim(),
       categoryId: form.categoryId || undefined,
       difficulty: form.difficulty ? Number(form.difficulty) : undefined,
@@ -118,6 +120,27 @@ export function KnowledgeForm({ categories }: KnowledgeFormProps) {
             required
           />
         </div>
+
+        <button
+          type="button"
+          className="flex w-full items-center justify-between rounded-xl border border-slate-700 bg-slate-900/60 px-4 py-3 text-sm text-slate-200"
+          onClick={() => setShowExplanationInput((current) => !current)}
+        >
+          Explication (optionnel)
+          <ChevronDown className={`h-4 w-4 transition ${showExplanationInput ? "rotate-180" : ""}`} />
+        </button>
+
+        {showExplanationInput ? (
+          <div className="space-y-2">
+            <label className="text-xs text-slate-400">Explication de la reponse</label>
+            <Textarea
+              value={form.explanation}
+              onChange={(event) => update("explanation", event.target.value)}
+              onKeyDown={onCtrlEnter}
+              placeholder="Cette explication sera affichee apres la reponse."
+            />
+          </div>
+        ) : null}
 
         <div className="space-y-2">
           <label className="text-xs text-slate-400">Categorie (optionnel)</label>

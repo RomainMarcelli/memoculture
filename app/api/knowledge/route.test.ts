@@ -21,6 +21,10 @@ vi.mock("@/lib/gamification", () => ({
   upsertStreakEntry: vi.fn()
 }));
 
+vi.mock("@/lib/duplicate-detection", () => ({
+  findSimilarKnowledgeForUser: vi.fn().mockResolvedValue(null)
+}));
+
 describe("POST /api/knowledge", () => {
   beforeEach(() => {
     vi.resetModules();

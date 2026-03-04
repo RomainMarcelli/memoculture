@@ -35,7 +35,7 @@ export function DailyWorkspace() {
         setItem({
           id: response.item.id,
           title: response.item.title,
-          content: response.item.content,
+          content: response.item.title,
           category: response.item.category ? { name: response.item.category.name } : null
         });
       })
